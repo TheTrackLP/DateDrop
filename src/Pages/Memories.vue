@@ -21,8 +21,20 @@ const openFormModal = () => {
   memoriesFormMode.value = "create";
 };
 
+const memoryTitle = ref("");
+const memoryDate = ref("");
+const memoryCaption = ref("");
+const memoryNotes = ref("");
+const memoryLink = ref("");
+const memoryPlace = ref("");
 const memoriesViewModal = ref(null);
-const openViewModal = () => {
+const openViewModal = (memory) => {
+  memoryTitle.value = memory.title;
+  memoryDate.value = memory.date;
+  memoryCaption.value = memory.caption;
+  memoryNotes.value = memory.notes;
+  memoryLink.value = memory.photo_link;
+  memoryPlace.value = memory.places.name;
   openModal(memoriesViewModal);
 };
 
@@ -75,9 +87,8 @@ const fetchMemoriesInfo = async () => {
   }
 };
 
-onMounted(async () => {
-  await Promise.all([fetchPlacesList, fetchMemoriesInfo]);
-});
+onMounted(fetchMemoriesInfo);
+onMounted(fetchPlacesList);
 
 const fetchMemoryData = async (memory) => {
   openModal(memoriesFormModal);
@@ -267,16 +278,11 @@ const filterMemory = computed(() => {
               rel="noopener noreferrer"
               ><i class="fa-solid fa-camera"></i> Open
             </a>
-            <div
-              class="btn-group btn-group-sm"
-              role="group"
-              aria-label="Actions for Sunset at Café Terraza"
-            >
+            <div class="btn-group btn-group-sm" role="group">
               <button
                 type="button"
                 class="btn btn-outline-secondary"
                 @click="openViewModal(memory)"
-                aria-label="View Sunset at Café Terraza"
               >
                 <i class="fa-solid fa-eye"></i>
               </button>
@@ -284,7 +290,6 @@ const filterMemory = computed(() => {
                 type="button"
                 class="btn btn-outline-secondary"
                 @click="fetchMemoryData(memory)"
-                aria-label="Edit Sunset at Café Terraza"
               >
                 <i class="fa-solid fa-pencil"></i>
               </button>
@@ -413,13 +418,11 @@ const filterMemory = computed(() => {
       <div class="modal-content">
         <div class="modal-header align-items-start">
           <div class="flex-grow-1 text-break">
-            <span class="badge mb-1" style="background: #92400e"
-              >☕ Café Terraza</span
-            >
+            <span class="badge mb-1 btn-rose"> {{ memoryPlace }}</span>
             <h2 class="modal-title h5 mb-0" id="viewModalLabel">
-              Sunset at Café Terraza
+              {{ memoryTitle }}
             </h2>
-            <small class="text-muted">October 5, 2026</small>
+            <small class="text-muted">{{ formattedDate(memoryDate) }}</small>
           </div>
           <button
             type="button"
@@ -430,20 +433,19 @@ const filterMemory = computed(() => {
         </div>
         <div class="modal-body">
           <blockquote class="fst-italic text-muted border-start border-3 ps-3">
-            “The whole city lit up below us.”
+            “{{ memoryCaption }}”
           </blockquote>
           <p class="text-break mb-0">
-            We got the corner table, ordered too much, and stayed until the
-            lights came on across the city.
+            {{ memoryNotes }}
           </p>
         </div>
         <div class="modal-footer d-grid d-sm-flex">
           <a
-            href="#"
+            :href="memoryLink"
             class="btn btn-outline-secondary"
             target="_blank"
             rel="noopener noreferrer"
-            >📷 Open on Facebook</a
+            >📷 Open</a
           >
           <button
             type="button"

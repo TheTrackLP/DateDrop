@@ -2,12 +2,21 @@
 import { formattedDate } from "@/Reuseables";
 import { supabase } from "@/Lib/supabase";
 import { onMounted, ref } from "vue";
+import Swal from "sweetalert2";
 
 const totalPlaces = ref(0);
 const totalVisited = ref(0);
 const totalMemories = ref(0);
 const profileData = ref(null);
 const loading = ref(false);
+const profileForm = ref({
+  my_name: "",
+  partner_name: "",
+  anniversary: "",
+  city: "",
+  about_us: "",
+});
+
 const fetchCounts = async () => {
   loading.value = true;
 
@@ -46,6 +55,31 @@ const fetchCounts = async () => {
 };
 
 onMounted(fetchCounts);
+
+const handleProfileUpdate = async () => {
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    loading.value = true;
+    const { data, error } = await supabase
+      .from("users")
+      .update(profileForm.value)
+      .eq("id", user.id)
+      .select();
+    if (error) throw error;
+    Swal.fire({
+      title: "Success",
+      text: "Success, Category Added",
+      icon: "success",
+      timer: 1500,
+    });
+  } catch (error) {
+    Swal.fire("Error", error.message, "error");
+  } finally {
+    loading.value = false;
+  }
+};
 </script>
 
 <template>
@@ -105,7 +139,7 @@ onMounted(fetchCounts);
     <!-- ============ RIGHT: FORMS ============ -->
     <div class="col-lg-8">
       <!-- Couple profile -->
-      <form class="card shadow-sm mb-3">
+      <form @submit.prevent="handleProfileUpdate" class="card shadow-sm mb-3">
         <div class="card-header bg-white fw-semibold">👫 Couple profile</div>
         <div class="card-body">
           <div class="row g-3">
@@ -128,20 +162,7 @@ onMounted(fetchCounts);
                 :value="profileData?.partner_name"
               />
             </div>
-            <div class="col-12">
-              <label for="pEmail" class="form-label">Email</label
-              ><input
-                type="email"
-                id="pEmail"
-                class="form-control"
-                value=""
-                readonly
-                aria-describedby="emailHelp"
-              />
-              <div id="emailHelp" class="form-text">
-                This is your login email and can't be changed here.
-              </div>
-            </div>
+
             <div class="col-sm-6">
               <label for="pAnniv" class="form-label">Anniversary</label
               ><input
