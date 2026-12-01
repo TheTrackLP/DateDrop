@@ -7,14 +7,13 @@ import Swal from "sweetalert2";
 const totalPlaces = ref(0);
 const totalVisited = ref(0);
 const totalMemories = ref(0);
-const profileData = ref(null);
 const loading = ref(false);
 const profileForm = ref({
-  my_name: "",
-  partner_name: "",
-  anniversary: "",
-  city: "",
-  about_us: "",
+  my_name: null,
+  partner_name: null,
+  anniversary: null,
+  city: null,
+  about_us: null,
 });
 
 const fetchCounts = async () => {
@@ -46,7 +45,7 @@ const fetchCounts = async () => {
     totalPlaces.value = placeCount.count;
     totalVisited.value = visitedCount.count;
     totalMemories.value = memoriesCount.count;
-    profileData.value = profile.data;
+    profileForm.value = profile.data;
   } catch (error) {
     console.error("Fetching count error", error);
   } finally {
@@ -58,22 +57,66 @@ onMounted(fetchCounts);
 
 const handleProfileUpdate = async () => {
   try {
+    loading.value = true;
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    loading.value = true;
+
     const { data, error } = await supabase
       .from("users")
       .update(profileForm.value)
-      .eq("id", user.id)
-      .select();
-    if (error) throw error;
+      .eq("id", user.id);
+
+    const { data: authData, error: errorData } = await supabase.auth.updateUser(
+      {
+        email: profileForm.value.email,
+      },
+    );
+
+    if (error && errorData) throw error;
     Swal.fire({
       title: "Success",
-      text: "Success, Category Added",
+      text: "Success, Profile Updated",
       icon: "success",
       timer: 1500,
     });
+  } catch (error) {
+    Swal.fire("Error", error.message, "error");
+  } finally {
+    loading.value = false;
+  }
+};
+
+const currentPassword = ref("");
+const newPassword = ref("");
+const confirmPassword = ref("");
+const changeEmail = ref("");
+const handleChangePassword = async () => {
+  loading.value = true;
+  if (newPassword.value !== confirmPassword.value) {
+    Swal.fire("Error", "New Password do not match!", "error");
+    return;
+  }
+  try {
+    const { data: isValid, error: verifyError } = await supabase.rpc(
+      "verify_user_password",
+      { current_plain_password: currentPassword.value },
+    );
+
+    if (verifyError) throw verifyError;
+    if (!isValid) {
+      Swal.fire("Error", "Current password is Incorrect!", "error");
+      return;
+    }
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: newPassword.value,
+    });
+
+    if (updateError) throw updateError;
+    Swal.fire("Success", "Password updated successfully!", "success");
+    currentPassword.value = "";
+    newPassword.value = "";
+    confirmPassword.value = "";
   } catch (error) {
     Swal.fire("Error", error.message, "error");
   } finally {
@@ -101,10 +144,9 @@ const handleProfileUpdate = async () => {
             />
           </div>
           <h2 class="h5 mb-0">
-            {{ profileData?.my_name }} &amp; {{ profileData?.partner_name }}
+            {{ profileForm?.my_name }} &amp; {{ profileForm?.partner_name }}
           </h2>
-          <p class="text-muted small mb-1">alex@example.com</p>
-          <p class="small mb-3">📍 Roxas City, Capiz</p>
+          <p class="small mb-3">📍 {{ profileForm?.city }}</p>
           <label for="photoInput" class="btn btn-sm btn-rose"
             >📷 Change photo</label
           >
@@ -113,7 +155,7 @@ const handleProfileUpdate = async () => {
           <p class="small text-muted mb-0">
             💕 Together since
             <strong class="text-body">{{
-              formattedDate(profileData?.anniversary)
+              formattedDate(profileForm?.anniversary)
             }}</strong>
           </p>
         </div>
@@ -149,7 +191,7 @@ const handleProfileUpdate = async () => {
                 type="text"
                 class="form-control"
                 autocomplete="name"
-                :value="profileData?.my_name"
+                v-model="profileForm.my_name"
                 required
               />
             </div>
@@ -159,7 +201,7 @@ const handleProfileUpdate = async () => {
                 type="text"
                 id="pPartner"
                 class="form-control"
-                :value="profileData?.partner_name"
+                v-model="profileForm.partner_name"
               />
             </div>
 
@@ -169,7 +211,7 @@ const handleProfileUpdate = async () => {
                 type="date"
                 id="pAnniv"
                 class="form-control"
-                :value="profileData?.anniversary"
+                v-model="profileForm.anniversary"
               />
             </div>
             <div class="col-sm-6">
@@ -178,9 +220,10 @@ const handleProfileUpdate = async () => {
                 type="text"
                 id="pCity"
                 class="form-control"
-                :value="profileData?.city"
+                v-model="profileForm.city"
               />
             </div>
+
             <div class="col-12">
               <label for="pBio" class="form-label">About us</label
               ><textarea
@@ -189,7 +232,8 @@ const handleProfileUpdate = async () => {
                 rows="3"
                 maxlength="200"
                 placeholder="A line or two about you two"
-                >{{ profileData?.about_us }}</textarea
+                v-model="profileForm.about_us"
+                >{{ profileForm?.about_us }}</textarea
               >
               <div class="form-text"></div>
             </div>
@@ -204,7 +248,7 @@ const handleProfileUpdate = async () => {
       </form>
 
       <!-- Change password -->
-      <form class="card shadow-sm mb-3">
+      <form class="card shadow-sm mb-3" @submit.prevent="handleChangePassword">
         <div class="card-header bg-white fw-semibold">🔒 Change password</div>
         <div class="card-body">
           <div class="row g-3">
@@ -216,6 +260,7 @@ const handleProfileUpdate = async () => {
                 class="form-control"
                 autocomplete="current-password"
                 required
+                v-model="currentPassword"
               />
             </div>
             <div class="col-sm-6">
@@ -224,9 +269,9 @@ const handleProfileUpdate = async () => {
                 type="password"
                 id="pwNew"
                 class="form-control"
-                minlength="8"
                 autocomplete="new-password"
                 required
+                v-model="newPassword"
               />
               <div class="form-text">At least 8 characters.</div>
             </div>
@@ -237,9 +282,9 @@ const handleProfileUpdate = async () => {
                 type="password"
                 id="pwConfirm"
                 class="form-control"
-                minlength="8"
                 autocomplete="new-password"
                 required
+                v-model="confirmPassword"
               />
             </div>
           </div>
