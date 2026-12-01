@@ -10,6 +10,8 @@ const totalPlaces = ref(0);
 const totalMemories = ref(0);
 const totalWishlist = ref(0);
 const totalVisited = ref(0);
+const randomNumberPlace = ref(0);
+const randomPlace = ref(null);
 
 const loading = ref(false);
 const fetchListings = async () => {
@@ -83,6 +85,16 @@ const fetchListings = async () => {
     totalWishlist.value = wishlistCount.count;
     totalMemories.value = memoriesCount.count;
     totalVisited.value = visitCount.count;
+
+    randomNumberPlace.value = Math.floor(Math.random() * placeCount.count) + 1;
+
+    const { data: random } = await supabase
+      .from("places")
+      .select(`*, categories (name, icon, color)`)
+      .eq("id", randomNumberPlace.value)
+      .single();
+
+    randomPlace.value = random;
   } catch (error) {
     console.error("Dashboard fetching error:", error);
   } finally {
@@ -222,24 +234,30 @@ const progressBarPresent = (c) => {
 
       <!-- Where to next -->
       <div class="col-lg-5">
-        <div class="card next-card h-100 shadow-sm border-0 btn-rose">
+        <div
+          class="card next-card h-100 shadow-sm border-0 text-white"
+          :style="{ backgroundColor: randomPlace?.categories.color }"
+        >
           <div class="card-body d-flex flex-column p-4">
             <div class="small text-uppercase opacity-75 mb-2">
               Where to next?
             </div>
-            <div class="display-5 mb-2">🏖️</div>
-            <h2 class="h4">Mantalinga Island</h2>
-            <p class="mb-1 opacity-75">📍 Off Baybay Beach, Roxas City</p>
+            <div class="display-5 mb-2">{{ randomPlace?.categories.icon }}</div>
+            <h2 class="h4">{{ randomPlace?.name }}</h2>
+            <p class="mb-1 opacity-75">📍 {{ randomPlace?.address }}</p>
             <p class="opacity-75">
-              Short boat ride from Baybay. Good for kayaking and sailing.
+              {{ randomPlace?.notes }}
             </p>
             <div class="mt-auto d-flex flex-wrap gap-2">
-              <a href="#" class="btn btn-light text-rose fw-semibold"
+              <a
+                :href="randomPlace?.link"
+                class="btn btn-light text-rose fw-semibold"
                 >View place</a
               >
               <span
                 class="badge rounded-pill bg-light text-body align-self-center"
-                >Wishlist · ₱₱</span
+                >{{ randomPlace?.status }} ·
+                {{ randomPlace?.price_range }}</span
               >
             </div>
           </div>
@@ -336,11 +354,11 @@ const progressBarPresent = (c) => {
               <div class="small mt-1">
                 {{ memory.places?.name }} ·
                 <a
-                  href="#"
+                  :href="memory?.photo_link"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="text-decoration-none"
-                  >Open on Facebook</a
+                  >Open</a
                 >
               </div>
             </li>
