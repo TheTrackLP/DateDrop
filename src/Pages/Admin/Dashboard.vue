@@ -349,7 +349,7 @@ const progressBarPresent = (c) => {
                 }}</small>
               </div>
               <div class="small text-muted fst-italic text-truncate">
-                “The whole city lit up below us.”
+                {{ memory.notes }}
               </div>
               <div class="small mt-1">
                 {{ memory.places?.name }} ·
