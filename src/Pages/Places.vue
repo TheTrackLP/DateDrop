@@ -473,11 +473,12 @@ const changeFavorite = async (place) => {
                 />
               </div>
               <div class="col-md-6">
-                <label for="">Contact</label>
+                <label for="">Contact or Link</label>
                 <input
                   type="text"
                   class="form-control"
                   placeholder="Phone or Social Link"
+                  v-model="placeForm.link"
                 />
               </div>
             </div>
