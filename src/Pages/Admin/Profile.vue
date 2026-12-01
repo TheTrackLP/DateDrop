@@ -67,12 +67,6 @@ const handleProfileUpdate = async () => {
       .update(profileForm.value)
       .eq("id", user.id);
 
-    const { data: authData, error: errorData } = await supabase.auth.updateUser(
-      {
-        email: profileForm.value.email,
-      },
-    );
-
     if (error && errorData) throw error;
     Swal.fire({
       title: "Success",

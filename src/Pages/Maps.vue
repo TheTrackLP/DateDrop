@@ -10,17 +10,20 @@ import {
 import { computed, onMounted, ref } from "vue";
 import { supabase } from "@/Lib/supabase";
 const loading = ref(false);
+const placesCount = ref(0);
 const placesList = ref([]);
 const categoriesList = ref([]);
 const fetchModulesData = async () => {
   loading.value = true;
   try {
-    const [places, categories] = await Promise.all([
+    const [places, categories, placeNumber] = await Promise.all([
       supabase.from("places").select(`*, categories (name, color, icon)`),
 
       supabase.from("categories").select("*"),
+
+      supabase.from("places").select("id", { count: "exact", head: true }),
     ]);
-    const results = [places, categories];
+    const results = [places, categories, placeNumber];
 
     const failed = results.find((result) => result.error);
 
@@ -28,6 +31,7 @@ const fetchModulesData = async () => {
 
     placesList.value = places.data;
     categoriesList.value = categories.data;
+    placesCount.value = placeNumber.count;
   } catch (error) {
     console.error("Fetching data error", error);
   } finally {
@@ -159,7 +163,7 @@ const filteredPlaces = computed(() => {
             aria-controls="placesPanel"
           >
             📍 <span class="d-none d-sm-inline">Places</span>
-            <span class="badge text-bg-light">25</span>
+            <span class="badge text-bg-light">{{ placesCount }}</span>
           </button>
         </div>
       </div>
@@ -230,7 +234,8 @@ const filteredPlaces = computed(() => {
     >
       <div class="offcanvas-header border-bottom">
         <h2 class="offcanvas-title h6 mb-0" id="placesPanelLabel">
-          📍 Places <span class="badge text-bg-light border">25</span>
+          📍 Places
+          <span class="badge text-bg-light border">{{ placesCount }}</span>
         </h2>
         <button
           type="button"

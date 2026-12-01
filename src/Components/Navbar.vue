@@ -1,7 +1,7 @@
 <script setup>
 import { supabase } from "@/Lib/supabase";
 import { toggleDropdown } from "@/Reuseables";
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
 const DropdownRef = ref(null);
@@ -15,6 +15,12 @@ const handleLogout = async () => {
   await supabase.auth.signOut();
   router.push({ name: "Login" });
 };
+const userDetails = ref("");
+
+onMounted(async () => {
+  const { data, error } = await supabase.from("users").select("*").single();
+  userDetails.value = data;
+});
 </script>
 
 <template>
@@ -41,7 +47,9 @@ const handleLogout = async () => {
           style="width: 34px; height: 34px"
           >👫</span
         >
-        <span class="d-none d-sm-inline small fw-semibold">Alex &amp; Sam</span>
+        <span class="d-none d-sm-inline small fw-semibold"
+          >{{ userDetails.my_name }} &amp; {{ userDetails.partner_name }}</span
+        >
       </button>
       <ul class="dropdown-menu dropdown-menu-end">
         <li>
